@@ -1,0 +1,23 @@
+http-har-redact 0.1.0 — sensitive-field catalog
+
+Sensitive headers (case-insensitive)
+  cookie   cookie, set-cookie
+  auth     authorization, proxy-authorization
+  api-key  api-key, apikey, x-amz-security-token, x-api-key, x-goog-api-key
+  csrf     csrf-token, x-csrf-token, x-xsrf-token
+  session  x-access-token, x-auth-token, x-firebase-token, x-session-id, x-session-token, x-supabase-auth
+  header   x-hub-signature, x-hub-signature-256
+
+Sensitive query / body field names (normalized: lowercase, alphanumerics only)
+  exact   : apikey, auth, authcode, authorization, authorizationcode, bearer, cookie, credential, credentials, csrf, csrftoken, jwt, key, passcode, passphrase, passwd, password, phpsessid, privatekey, pwd, secret, session, sessionid, setcookie, sid, sig, signature, token, xamzcredential, xamzsecuritytoken, xamzsignature, xgoogsignature, xsrf, xsrftoken
+  prefix  : password*
+  suffix  : *password, *passwd, *secret, *token, *apikey, *authorization, *sessionid, *csrftoken, *xsrftoken, *privatekey, *credential, *credentials
+
+Optional PII (--redact-emails / --redact-ips)
+  email : local@domain.tld
+  ipv4  : dotted quad with octets 0-255
+
+Placeholders
+  --mode redact : [REDACTED]
+  --mode hash   : [REDACTED:<kind>#<hex6>] — hex6 = first 6 hex chars of SHA-256(raw value)
+  kinds         : cookie, auth, api-key, csrf, session, header, query, url-password, body, email, ip

@@ -1,0 +1,68 @@
+# GitHub Actions CI workflow.
+# Kept under ci/ because the Pickle GitHub App has no 'workflows' write permission.
+# Copy this file to .github/workflows/ci.yml (GitHub web UI or a token with workflow scope) to enable it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test
+        run: pytest
+
+      - name: Dogfood (the bundled demo must reproduce the committed example outputs)
+        run: |
+          PYTHON=python bash examples/run_demo.sh
+          git diff --exit-code -- examples/ || (echo "::error::examples/ outputs are stale — rerun examples/run_demo.sh"; exit 1)
+
+      - name: Smoke-test the CLI exit codes
+        run: |
+          http-har-redact version
+          http-har-redact rules --format json | python -c "import json,sys; d=json.load(sys.stdin); assert d['tool'] == 'http-har-redact'"
+          http-har-redact audit examples/sample.har >/dev/null && exit 1 || [ $? -eq 1 ]
+          http-har-redact audit examples/sample.redacted.har >/dev/null
+          http-har-redact audit examples/sample.hashed.har --redact-emails --redact-ips >/dev/null
+          http-har-redact redact examples/sample.har -o /tmp/ci-out.har --fail-on-findings >/dev/null && exit 1 || [ $? -eq 1 ]
+          http-har-redact redact examples/sample.har -o /tmp/ci-out.har >/dev/null
+          http-har-redact audit examples/does-not-exist.har >/dev/null 2>&1 && exit 1 || [ $? -eq 2 ]
+          http-har-redact redact examples/sample.har -o examples/sample.har >/dev/null 2>&1 && exit 1 || [ $? -eq 2 ]
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/

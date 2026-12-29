@@ -1,0 +1,295 @@
+{
+  "tool": "http-har-redact",
+  "version": "0.1.0",
+  "command": "audit",
+  "input": "examples/sample.har",
+  "entries_total": 6,
+  "entries_scanned": 6,
+  "entries_dropped": 0,
+  "entries_affected": 6,
+  "total_findings": 27,
+  "by_kind": {
+    "query": 5,
+    "auth": 2,
+    "cookie": 8,
+    "csrf": 1,
+    "body": 8,
+    "url-password": 1,
+    "api-key": 1,
+    "session": 1
+  },
+  "dropped_entries": [],
+  "policy": {
+    "mode": "redact",
+    "keep_headers": [],
+    "redact_headers": [],
+    "redact_queries": [],
+    "redact_body_keys": [],
+    "strip_response_body": false,
+    "drop_hosts": [],
+    "redact_emails": false,
+    "redact_ips": false
+  },
+  "findings": [
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "url.query[api_key]",
+      "kind": "query",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "headers[Authorization]",
+      "kind": "auth",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "headers[Cookie]",
+      "kind": "cookie",
+      "count": 2
+    },
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "cookies[session]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "cookies[theme]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "request",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "queryString[api_key]",
+      "kind": "query",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "response",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "headers[Set-Cookie]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 0,
+      "phase": "response",
+      "method": "GET",
+      "host": "api.example.com",
+      "path": "/v1/users",
+      "location": "cookies[session]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "request",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "headers[Authorization]",
+      "kind": "auth",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "request",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "headers[X-CSRF-Token]",
+      "kind": "csrf",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "request",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "postData.text.password",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "request",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "postData.text.client_secret",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "response",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "headers[Set-Cookie]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "response",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "content.text.access_token",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 1,
+      "phase": "response",
+      "method": "POST",
+      "host": "auth.example.com",
+      "path": "/oauth/token",
+      "location": "content.text.refresh_token",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 2,
+      "phase": "request",
+      "method": "GET",
+      "host": "internal.example.com",
+      "path": "/status",
+      "location": "url.userinfo",
+      "kind": "url-password",
+      "count": 1
+    },
+    {
+      "entry": 2,
+      "phase": "request",
+      "method": "GET",
+      "host": "internal.example.com",
+      "path": "/status",
+      "location": "headers[X-API-Key]",
+      "kind": "api-key",
+      "count": 1
+    },
+    {
+      "entry": 3,
+      "phase": "request",
+      "method": "POST",
+      "host": "forms.example.com",
+      "path": "/submit",
+      "location": "postData.params[password]",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 3,
+      "phase": "request",
+      "method": "POST",
+      "host": "forms.example.com",
+      "path": "/submit",
+      "location": "postData.params[csrf_token]",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 3,
+      "phase": "request",
+      "method": "POST",
+      "host": "forms.example.com",
+      "path": "/submit",
+      "location": "postData.text.password",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 3,
+      "phase": "request",
+      "method": "POST",
+      "host": "forms.example.com",
+      "path": "/submit",
+      "location": "postData.text.csrf_token",
+      "kind": "body",
+      "count": 1
+    },
+    {
+      "entry": 4,
+      "phase": "request",
+      "method": "GET",
+      "host": "analytics.example.com",
+      "path": "/collect",
+      "location": "url.query[session_id]",
+      "kind": "query",
+      "count": 1
+    },
+    {
+      "entry": 4,
+      "phase": "request",
+      "method": "GET",
+      "host": "analytics.example.com",
+      "path": "/collect",
+      "location": "headers[Cookie]",
+      "kind": "cookie",
+      "count": 1
+    },
+    {
+      "entry": 4,
+      "phase": "request",
+      "method": "GET",
+      "host": "analytics.example.com",
+      "path": "/collect",
+      "location": "queryString[session_id]",
+      "kind": "query",
+      "count": 1
+    },
+    {
+      "entry": 5,
+      "phase": "request",
+      "method": "GET",
+      "host": "app.example.com",
+      "path": "/callback",
+      "location": "url.fragment[access_token]",
+      "kind": "query",
+      "count": 1
+    },
+    {
+      "entry": 5,
+      "phase": "request",
+      "method": "GET",
+      "host": "app.example.com",
+      "path": "/callback",
+      "location": "headers[X-Session-Token]",
+      "kind": "session",
+      "count": 1
+    }
+  ]
+}
