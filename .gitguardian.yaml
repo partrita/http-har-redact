@@ -1,0 +1,6 @@
+version: 2
+
+secret:
+  ignored_paths:
+    - "examples/sample.har"
+    - "tests/cli.rs"
