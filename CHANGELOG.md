@@ -2,6 +2,65 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-30
+
+### Changed
+
+- **Rewritten in pure Rust** — the CLI is now a single statically linked binary (x86_64 Linux musl,
+  2,092,920 B / 2.0 MB, stripped) with no Python runtime, no libc and no C compiler needed. The v0.1.0
+  Python implementation remains in git history at tag `v0.1.0`.
+- CLI parity preserved 1:1: every command and flag (`audit`, `redact`, `rules`, `version`,
+  `--mode`, `--keep-header`, `--redact-header`, `--redact-query`, `--redact-body-key`,
+  `--strip-response-body`, `--drop-host`, `--redact-emails`, `--redact-ips`, `--format`,
+  `--output`, `-o/--output`, `--report`, `--fail-on-findings`, `--version`, `--help`), the
+  text/Markdown/JSON report formats, help/usage/error messages and exit codes (`0`/`1`/`2`) are
+  byte-identical to v0.1.0 output (only the embedded version string changed to `0.2.0`) — verified
+  by a 123-case Python-vs-Rust parity harness: 123/123 identical stdout, stderr, exit codes and
+  generated files.
+- Masking engine: the same sensitive header/query/body catalogs, PII detectors, base64 body
+  handling and `--mode hash` correlation tags on the pure-Rust `regex` crate. Python's IPv4
+  lookbehind/lookahead boundaries are re-implemented as explicit neighbour-character checks, so the
+  same spans are accepted and rejected.
+- In-crate replacements (no serde / no C build scripts): Python-compatible JSON parser/serializer
+  (insertion order, float `repr`, arbitrary-size integers, `ensure_ascii=False`, pretty/tight/sorted
+  dumps), SHA-256 (`src/sha256.rs`), `urllib.parse`-compatible `quote` / `unquote` / `unquote_plus` /
+  `urlsplit` host/port/path parsing and lenient base64, Python `fnmatchcase`-compatible glob matching
+  for `--drop-host`.
+- Crate layout: `Cargo.toml`, `src/lib.rs` + `lib`/`main`, `tests/` (Rust integration tests replace
+  the pytest suite), obsolete Python packaging (`pyproject.toml`, `src/http_har_redact/`, pytest
+  tests, wheel/sdist) removed.
+- `examples/run_demo.sh` now runs the Rust binary (`HTTP_HAR_REDACT_BIN` or `target/.../http-har-redact`)
+  and all committed `examples/` outputs were regenerated for `0.2.0` (content otherwise unchanged).
+- `ci/ci.yml` rewritten for Rust CI: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`,
+  `cargo test --locked`, release build, demo-reproducibility diff, CLI exit-code smoke tests, and a
+  static `x86_64-unknown-linux-musl` build job that uploads the binary as an artifact.
+
+### Added
+
+- **Benchmarks (Python v0.1.0 → Rust v0.2.0, warm median of 3 runs, byte-identical output):**
+  - `audit` 12,000-entry HAR (14.0 MB), text (9.3 MB output): **1.048 s → 0.475 s (2.2×)**
+  - `audit` 12,000-entry HAR, JSON (18.0 MB output): **1.269 s → 0.449 s (2.8×)**
+  - `audit` 12,000-entry HAR, Markdown (8.5 MB output): **0.929 s → 0.423 s (2.2×)**
+  - `audit` 12,000-entry HAR `--redact-emails --redact-ips`, JSON (21.1 MB output): **1.509 s → 0.523 s (2.9×)**
+  - `audit` 12,000-entry HAR `--drop-host analytics.example.com`, text: **0.889 s → 0.434 s (2.1×)**
+  - `redact` 12,000-entry HAR `-o out.har` (redact mode, text report): **1.680 s → 0.631 s (2.7×)**
+  - `redact` 12,000-entry HAR `--mode hash`, JSON report: **1.966 s → 0.915 s (2.1×)**
+  - `redact` 12,000-entry HAR `--mode hash --strip-response-body --drop-host --redact-emails --redact-ips`: **1.637 s → 0.727 s (2.3×)**
+- 170 Rust tests (144 unit: JSON parser/serializer, SHA-256, glob matching, `urllib.parse`
+  compatibility, rules/catalog/policy, masking primitives, traversal engine, renderers, CLI argument
+  parsing, HAR load/validate/save; 15 CLI end-to-end tests; 11 bundled demo/examples tests)
+  covering every rule, masking mode, report renderer, CLI exit code and byte-for-byte reproduction
+  of the committed demo outputs.
+- Prebuilt static binary asset attached to the GitHub Release:
+  `http-har-redact-x86_64-unknown-linux-musl`.
+- `--mode hash` placeholder and PII behavior unchanged from v0.1.0 (already-masked values stay
+  untouched, so `redact` is idempotent and `audit` on a redacted HAR reports 0 findings).
+
+### Removed
+
+- `pyproject.toml`, `src/http_har_redact/` (Python package), `tests/*.py` (pytest suite) and the Python
+  wheel/sdist build artifacts — the Python v0.1.0 baseline lives at tag `v0.1.0`.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

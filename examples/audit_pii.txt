@@ -1,4 +1,4 @@
-http-har-redact 0.1.0 — audit report
+http-har-redact 0.2.0 — audit report
 Input   : examples/sample.har
 Entries : 6 total · 6 scanned · 0 dropped · 6 affected
 Findings: 34 sensitive item(s) — no secret values are shown

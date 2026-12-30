@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/partrita/http-har-redact/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/http-har-redact/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/partrita/http-har-redact?color=blue)](https://github.com/partrita/http-har-redact/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
-[![dependencies: none](https://img.shields.io/badge/dependencies-none*-brightgreen.svg)](pyproject.toml)
+[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-orange.svg?logo=rust&logoColor=white)](Cargo.toml)
+[![pure Rust](https://img.shields.io/badge/pure%20Rust-single%20binary-brightgreen.svg)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 **You dragged a `.har` export into a bug report — and it still carries your `Authorization` header,
 session cookie, API key and OAuth tokens.**
 
-`http-har-redact` reads a browser DevTools **HTTP Archive (`.har`)** file **offline, with zero runtime
-dependencies**, and does two things:
+`http-har-redact` **v0.2.0 — a pure Rust rewrite (single static binary)** — reads a browser DevTools
+**HTTP Archive (`.har`)** file **offline**, and does two things:
 
 - **`audit`** — reports *where* secrets are (entry index, request host/path, part, location, kind,
   count) **without ever printing a secret value**, and without modifying the file.
@@ -21,7 +21,9 @@ dependencies**, and does two things:
 `audit` exits `1` when it finds anything, so it works as a CI/pre-commit gate:
 "do not commit/share this HAR until it is clean".
 
-<sub>`*` no runtime dependencies on Python 3.10+ — standard library only, fully offline, nothing is uploaded anywhere.</sub>
+<sub>v0.2.0 is a pure Rust rewrite of the v0.1.0 Python CLI (the Python baseline is preserved at git tag `v0.1.0`).
+The only dependency is the pure-Rust `regex` crate — no C compiler, no Python runtime, no libc (the release asset is a
+~2.0 MB statically linked x86_64 Linux musl binary). Everything is processed offline; nothing is uploaded anywhere.</sub>
 
 ## What it redacts
 
@@ -64,17 +66,25 @@ matched, so `{"token_type": "Bearer"}` survives intact.
 
 ## Install
 
-No install needed — run straight from git with [`uvx`](https://docs.astral.sh/uv/):
+**Prebuilt static binary (Linux x86_64, musl — no libc, no Python):** download the
+`http-har-redact-x86_64-unknown-linux-musl` asset from the
+[v0.2.0 release](https://github.com/partrita/http-har-redact/releases/tag/v0.2.0), `chmod +x` it and run it:
 
 ```bash
-uvx --from git+https://github.com/partrita/http-har-redact http-har-redact audit session.har
+curl -LO https://github.com/partrita/http-har-redact/releases/download/v0.2.0/http-har-redact-x86_64-unknown-linux-musl
+chmod +x http-har-redact-x86_64-unknown-linux-musl
+mv http-har-redact-x86_64-unknown-linux-musl ~/.local/bin/http-har-redact
+http-har-redact audit session.har
 ```
 
-Or install it:
+**From source** (Rust 1.80+):
 
 ```bash
-pip install git+https://github.com/partrita/http-har-redact
-# PyPI release is planned — until then install from git (or clone + pip install -e .)
+git clone https://github.com/partrita/http-har-redact && cd http-har-redact
+cargo build --release            # target/release/http-har-redact
+# or a fully static musl build:
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
 ```
 
 ## Quick start
@@ -146,11 +156,11 @@ part of `path`; review the audit before sharing the report itself.
 
 `examples/sample.har` is a 6-entry HAR with **obvious dummy secrets** (`DUMMY_*` values,
 `example.com` hosts, TEST-NET IPs). `examples/run_demo.sh` regenerates every committed output
-byte-for-byte; CI verifies `git diff --exit-code -- examples/`.
+byte-for-byte with the Rust binary; CI verifies `git diff --exit-code -- examples/`.
 
 ```text
 $ http-har-redact audit examples/sample.har        # exit 1
-http-har-redact 0.1.0 — audit report
+http-har-redact 0.2.0 — audit report
 Input   : examples/sample.har
 Entries : 6 total · 6 scanned · 0 dropped · 6 affected
 Findings: 27 sensitive item(s) — no secret values are shown
@@ -235,8 +245,9 @@ ready), `examples/redact-report.txt`, `examples/redact-report.md`, `examples/rul
 ```yaml
 - name: HAR privacy gate (fail if a HAR with secrets is committed)
   run: |
-    uvx --from git+https://github.com/partrita/http-har-redact http-har-redact audit *.har \
-      --format markdown --output har-audit.md
+    curl -Ls https://github.com/partrita/http-har-redact/releases/download/v0.2.0/http-har-redact-x86_64-unknown-linux-musl \
+      -o /usr/local/bin/http-har-redact && chmod +x /usr/local/bin/http-har-redact
+    http-har-redact audit *.har --format markdown --output har-audit.md
     # exit 1 when findings exist; the report (locations only) is written either way
 ```
 
@@ -286,6 +297,34 @@ git push
   secret embedded in a URL *path* is still shown in the `path` column — redact/review before sharing
   reports.
 - Large HARs are loaded fully into memory (JSON); files are re-serialised with `indent=2`.
+- **Rust rewrite notes (v0.2.0)**: the JSON parser/serializer (insertion order, Python float `repr`,
+  arbitrary-size integers, `ensure_ascii=False`), SHA-256 correlation tags, `urllib.parse`-compatible
+  `quote`/`unquote_plus`/`urlsplit` host/port handling, Python `fnmatchcase` glob matching and
+  base64 handling are implemented in-crate with no `serde`/`cc` build scripts. Python's IPv4
+  lookbehind/lookahead boundaries are reproduced as explicit neighbour-character checks, so the same
+  spans are accepted and rejected. A 123-case Python-v0.1.0-vs-Rust-v0.2.0 parity harness produces
+  byte-identical stdout, stderr, exit codes and output files (only the embedded version string was
+  normalised to `0.1.0`). Only long options must be spelled out (argparse's unambiguous-prefix
+  abbreviation is not supported).
+
+## Benchmarks — Python v0.1.0 vs Rust v0.2.0
+
+Warm median of 3 runs, byte-identical output verified on every run (stdout, redacted HAR file and exit
+codes; only the embedded version string is normalised). Synthetic deterministic dataset (seed 20261230):
+a 12,000-entry `.har` of 14.0 MB (secrets in headers, cookies, URLs, JSON/form/base64 bodies and
+`serverIPAddress`, plus emails and IPv4 addresses). Scripts and raw results live in
+`work/rust-migration/benchmarks/` of the workspace that built this release.
+
+| Workload | Python v0.1.0 | Rust v0.2.0 | Speed-up |
+|---|---:|---:|---:|
+| `audit` 12k-entry HAR, text (9.3 MB output) | 1.048 s | 0.475 s | **2.2×** |
+| `audit` 12k-entry HAR, JSON (18.0 MB output) | 1.269 s | 0.449 s | **2.8×** |
+| `audit` 12k-entry HAR, Markdown (8.5 MB output) | 0.929 s | 0.423 s | **2.2×** |
+| `audit` 12k-entry HAR `--redact-emails --redact-ips`, JSON (21.1 MB output) | 1.509 s | 0.523 s | **2.9×** |
+| `audit` 12k-entry HAR `--drop-host analytics.example.com`, text | 0.889 s | 0.434 s | **2.1×** |
+| `redact` 12k-entry HAR `-o out.har` (redact mode, text report) | 1.680 s | 0.631 s | **2.7×** |
+| `redact` 12k-entry HAR `--mode hash`, JSON report (18.0 MB) | 1.966 s | 0.915 s | **2.1×** |
+| `redact` 12k-entry HAR `--mode hash --strip-response-body --drop-host --redact-emails --redact-ips` | 1.637 s | 0.727 s | **2.3×** |
 
 ## Roadmap
 
@@ -294,16 +333,15 @@ git push
 - [ ] `verify` command: confirm a redacted HAR contains no sensitive findings under a policy
 - [ ] `--drop-entry` by index / URL regex, and `--keep-host` allow-list mode
 - [ ] Streaming (ijson-free) handling for very large HARs
-- [ ] PyPI release and `uvx http-har-redact` shorthand
 
 ## Development
 
 ```bash
-uv venv && uv pip install -e ".[dev]"
-pytest                      # 220 tests
-ruff check .
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test                  # 170 tests (unit + CLI + bundled demo)
 bash examples/run_demo.sh   # regenerate examples/ (then `git diff --exit-code -- examples/`)
-uv build                    # wheel + sdist
+cargo build --release       # target/release/http-har-redact
 ```
 
 ## License

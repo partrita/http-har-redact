@@ -1,4 +1,4 @@
-http-har-redact 0.1.0 — sensitive-field catalog
+http-har-redact 0.2.0 — sensitive-field catalog
 
 Sensitive headers (case-insensitive)
   cookie   cookie, set-cookie

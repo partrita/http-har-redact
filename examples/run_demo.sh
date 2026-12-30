@@ -8,15 +8,18 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${HTTP_HAR_REDACT_DEMO_OUT:-$ROOT/examples}"
 mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
-PY="${PYTHON:-python3}"
-
 if [ -n "${HTTP_HAR_REDACT_BIN:-}" ]; then
   BIN="$HTTP_HAR_REDACT_BIN"
-elif command -v http-har-redact >/dev/null 2>&1; then
-  BIN="http-har-redact"
+elif [ -x "$ROOT/target/release/http-har-redact" ]; then
+  BIN="$ROOT/target/release/http-har-redact"
+elif [ -x "$ROOT/target/x86_64-unknown-linux-musl/release/http-har-redact" ]; then
+  BIN="$ROOT/target/x86_64-unknown-linux-musl/release/http-har-redact"
+elif command -v cargo >/dev/null 2>&1; then
+  cargo build --release --quiet --manifest-path "$ROOT/Cargo.toml"
+  BIN="$ROOT/target/release/http-har-redact"
 else
-  BIN="$PY -m http_har_redact"
-  export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+  echo "::error::no http-har-redact binary found — set HTTP_HAR_REDACT_BIN or run 'cargo build --release'" >&2
+  exit 1
 fi
 
 run() { $BIN "$@"; }

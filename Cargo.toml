@@ -1,0 +1,42 @@
+[package]
+name = "http-har-redact"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Audit and redact secrets (cookies, Authorization, API keys, tokens, passwords, optional PII) in browser-exported .har HTTP Archive files — offline, pure Rust single static binary."
+readme = "README.md"
+license = "MIT"
+authors = ["Taeyoon Kim <partrita@users.noreply.github.com>"]
+repository = "https://github.com/partrita/http-har-redact"
+keywords = [
+    "har",
+    "http-archive",
+    "redact",
+    "secrets",
+    "pii",
+    "sanitize",
+    "devtools",
+    "security",
+    "cli",
+]
+categories = ["command-line-utilities", "security"]
+
+[lib]
+name = "http_har_redact"
+path = "src/lib.rs"
+
+[[bin]]
+name = "http-har-redact"
+path = "src/main.rs"
+
+[dependencies]
+# Pure-Rust regex engine (no C compiler / proc-macro crates) so the binary builds and
+# links statically with musl out of the box.
+regex = "=1.13.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

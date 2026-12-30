@@ -1,4 +1,4 @@
-http-har-redact 0.1.0 — redact report
+http-har-redact 0.2.0 — redact report
 Input   : examples/sample.har
 Output  : examples/sample.redacted.har
 Mode    : redact
